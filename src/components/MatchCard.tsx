@@ -1,3 +1,4 @@
+import type { CSSProperties, PointerEvent } from 'react';
 import type { Match } from '../types';
 import { groupColor } from '../utils/colors';
 import { formatLong, teamCode, teamEs } from '../utils/format';
@@ -20,8 +21,38 @@ function TeamBadge({ name, flag }: { name: string; flag: string | null }) {
 export default function MatchCard({ match }: Props) {
   const color = groupColor(match.group);
 
+  const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== 'mouse') return;
+
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    const rotateX = (0.5 - y) * 8;
+    const rotateY = (x - 0.5) * 10;
+
+    card.style.setProperty('--card-rotate-x', `${rotateX.toFixed(2)}deg`);
+    card.style.setProperty('--card-rotate-y', `${rotateY.toFixed(2)}deg`);
+    card.style.setProperty('--card-shine-x', `${(x * 100).toFixed(0)}%`);
+    card.style.setProperty('--card-shine-y', `${(y * 100).toFixed(0)}%`);
+  };
+
+  const resetCardTilt = (event: PointerEvent<HTMLElement>) => {
+    const card = event.currentTarget;
+
+    card.style.setProperty('--card-rotate-x', '0deg');
+    card.style.setProperty('--card-rotate-y', '0deg');
+    card.style.setProperty('--card-shine-x', '50%');
+    card.style.setProperty('--card-shine-y', '0%');
+  };
+
   return (
-    <article className="match-card" style={{ ['--group-color' as never]: color }}>
+    <article
+      className="match-card"
+      style={{ '--group-color': color } as CSSProperties}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={resetCardTilt}
+    >
       <div className="match-top" />
       <div className="match-header">
         <span className="group-badge" style={{ background: color }}>{match.group}</span>
