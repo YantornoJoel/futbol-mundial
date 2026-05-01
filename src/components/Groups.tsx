@@ -1,9 +1,14 @@
-import groups from '../data/groups';
+import fallbackGroups from '../data/groups';
+import type { GroupTeam } from '../types';
 import { groupColor } from '../utils/colors';
 import { teamEs } from '../utils/format';
 import { flagFor } from '../utils/flags';
 
-export default function Groups() {
+interface Props {
+  groups?: Record<string, GroupTeam[]>;
+}
+
+export default function Groups({ groups = fallbackGroups }: Props) {
   return (
     <section className="groups-section">
       <div className="groups-pill">
@@ -30,7 +35,7 @@ export default function Groups() {
               </div>
               <ul className="group-team-list">
                 {teams.map(t => {
-                  const flag = flagFor(t.name);
+                  const flag = t.crest ?? flagFor(t.name);
                   return (
                     <li key={t.name} className="group-team-row">
                       {flag

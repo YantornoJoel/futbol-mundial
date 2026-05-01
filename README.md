@@ -71,3 +71,48 @@ export default defineConfig([
   },
 ])
 ```
+
+## Integracion football-data.org
+
+La app usa el JSON/local data del repositorio como respaldo y, si existe un token valido, intenta reemplazar fixture/equipos/grupos con football-data.org para el Mundial 2026.
+
+### Configuracion local
+
+1. Copia `.env.example` a `.env`.
+2. Completa `VITE_FOOTBALL_DATA_TOKEN=` con tu token de football-data.org.
+3. Reinicia Vite despues de cambiar `.env` porque las variables `VITE_*` se inyectan al iniciar el dev server.
+
+Tambien se aceptan como alias `VITE_FOOTBALL_DATA_KEY` y `VITE_FOOTBALLDATA_TOKEN`, pero la variable canonica del proyecto es `VITE_FOOTBALL_DATA_TOKEN`.
+
+### Desarrollo local y CORS
+
+En desarrollo la app no llama directo desde el browser a `https://api.football-data.org/v4`, porque el header `X-Auth-Token` puede disparar preflight/CORS. Vite expone un proxy local:
+
+- Browser/dev server: `/football-data-api`
+- Destino real del proxy: `https://api.football-data.org/v4`
+
+Despues de tocar `vite.config.ts` o `.env`, reinicia Vite. Si no reinicias, el proxy o las variables pueden no estar cargadas y vas a seguir viendo el error viejo. Es así de fácil, pero si no lo hacés te volvés loco mirando Network.
+
+Para verificarlo:
+
+1. Inicia el dev server de Vite nuevamente.
+2. Abri DevTools > Network.
+3. Recarga la app y filtra por `matches?season=2026`.
+4. En desarrollo deberias ver una request a `/football-data-api/competitions/WC/matches?season=2026`, no una llamada cross-origin directa a `https://api.football-data.org/v4/...`.
+5. Si la API responde mal o no hay token valido, la app cae al JSON/local data como respaldo.
+
+### Endpoints usados
+
+- `GET https://api.football-data.org/v4/competitions/WC/matches?season=2026`
+- `GET https://api.football-data.org/v4/competitions/WC/teams?season=2026`
+- `GET https://api.football-data.org/v4/matches/{id}` solo bajo demanda si se agrega una vista de detalle.
+
+No se depende de `standings` para Mundial 2026: si hace falta tabla de posiciones, debe calcularse desde partidos finalizados o mantener datos locales.
+
+### Cache, fallback y limites
+
+- Los partidos/equipos se cachean en `localStorage` por varias horas, con limite hasta el dia siguiente.
+- Si hay partido en vivo (`IN_PLAY`, `PAUSED`, `LIVE`), la app refresca cada 60 segundos.
+- Si falta token, falla la API o no hay cache vigente, la UI mantiene el JSON/local data existente.
+- Free plan de football-data.org: 10 calls/min, fixture/scores demorados, sin livescore real, cobertura limitada a competiciones del plan.
+- Cuando la fuente activa es API se muestra la atribucion visible: `Data provided by football-data.org`.

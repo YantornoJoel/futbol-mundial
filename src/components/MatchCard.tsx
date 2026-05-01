@@ -1,10 +1,11 @@
-import type { CSSProperties, PointerEvent } from 'react';
-import type { Match } from '../types';
+import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
+import type { Match, MatchStatus } from '../types';
 import { groupColor } from '../utils/colors';
 import { formatLong, teamCode, teamEs } from '../utils/format';
 
 interface Props {
   match: Match;
+  onOpenDetail?: (match: Match) => void;
 }
 
 function TeamBadge({ name, flag }: { name: string; flag: string | null }) {
@@ -18,8 +19,43 @@ function TeamBadge({ name, flag }: { name: string; flag: string | null }) {
   return <div className="team-circle">{teamCode(name, null)}</div>;
 }
 
-export default function MatchCard({ match }: Props) {
+function statusLabel(status?: MatchStatus): string {
+  switch (status) {
+    case 'TIMED':
+    case 'SCHEDULED':
+      return 'Programado';
+    case 'IN_PLAY':
+    case 'LIVE':
+      return 'En vivo';
+    case 'PAUSED':
+      return 'Pausado';
+    case 'FINISHED':
+      return 'Finalizado';
+    case 'POSTPONED':
+      return 'Postergado';
+    case 'SUSPENDED':
+      return 'Suspendido';
+    case 'CANCELLED':
+      return 'Cancelado';
+    case 'AWARDED':
+      return 'Asignado';
+    default:
+      return '';
+  }
+}
+
+function isLiveStatus(status?: MatchStatus): boolean {
+  return status === 'IN_PLAY' || status === 'LIVE' || status === 'PAUSED';
+}
+
+function hasScore(match: Match): boolean {
+  return match.score?.home !== null && match.score?.home !== undefined && match.score?.away !== null && match.score?.away !== undefined;
+}
+
+export default function MatchCard({ match, onOpenDetail }: Props) {
   const color = groupColor(match.group);
+  const label = statusLabel(match.status);
+  const isInteractive = Boolean(onOpenDetail);
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType !== 'mouse') return;
@@ -46,10 +82,27 @@ export default function MatchCard({ match }: Props) {
     card.style.setProperty('--card-shine-y', '0%');
   };
 
+  const openDetail = () => {
+    onOpenDetail?.(match);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (!isInteractive) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+
+    event.preventDefault();
+    openDetail();
+  };
+
   return (
     <article
-      className="match-card"
+      className={`match-card${isInteractive ? ' match-card-interactive' : ''}`}
       style={{ '--group-color': color } as CSSProperties}
+      role={isInteractive ? 'button' : undefined}
+      tabIndex={isInteractive ? 0 : undefined}
+      aria-label={isInteractive ? `Ver detalle de ${teamEs(match.homeTeam)} contra ${teamEs(match.awayTeam)}` : undefined}
+      onClick={isInteractive ? openDetail : undefined}
+      onKeyDown={handleKeyDown}
       onPointerMove={handlePointerMove}
       onPointerLeave={resetCardTilt}
     >
@@ -69,7 +122,9 @@ export default function MatchCard({ match }: Props) {
           <TeamBadge name={match.homeTeam} flag={match.homeFlag} />
           <div className="team-name">{teamEs(match.homeTeam)}</div>
         </div>
-        <div className="vs">VS</div>
+        <div className={hasScore(match) ? 'score' : 'vs'}>
+          {hasScore(match) ? `${match.score?.home} - ${match.score?.away}` : 'VS'}
+        </div>
         <div className="team">
           <TeamBadge name={match.awayTeam} flag={match.awayFlag} />
           <div className="team-name">{teamEs(match.awayTeam)}</div>
@@ -99,6 +154,12 @@ export default function MatchCard({ match }: Props) {
           <span className="info-value">{match.stadium}</span>
         </div>
       </div>
+
+      {label && (
+        <div className="match-card-footer">
+          <span className={`status-badge ${isLiveStatus(match.status) ? 'live' : ''}`}>{label}</span>
+        </div>
+      )}
     </article>
   );
 }
