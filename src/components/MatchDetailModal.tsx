@@ -260,9 +260,6 @@ export default function MatchDetailModal({ match, open, onClose }: Props) {
           )}
         </dl>
 
-        <p className="match-detail-note">
-          No se inventan eventos, formaciones ni estadisticas: si football-data.org no los entrega para este partido, no se muestran.
-        </p>
       </section>
     </div>
   );

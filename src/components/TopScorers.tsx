@@ -50,7 +50,7 @@ export default function TopScorers({ scorers, source, loading, error, fetchedAt 
       </div>
       <div className="section-heading">
         <h2 id="scorers-title">Goleadores</h2>
-        <p>Ranking oficial del Mundial 2026 conectado a football-data.org, sin inventar nombres.</p>
+        <p>Ranking oficial del Mundial 2026 conectado a football-data.org.</p>
       </div>
 
       {scorers.length > 0 ? (

@@ -1,61 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-
-const OPENING_MATCH_TIMESTAMP = new Date('2026-06-11T16:00:00-03:00').getTime();
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-
-function getOpeningMatchTimeLeft() {
-  const distance = Math.max(0, OPENING_MATCH_TIMESTAMP - Date.now());
-
-  return {
-    days: Math.floor(distance / DAY),
-    hours: Math.floor((distance % DAY) / HOUR),
-    minutes: Math.floor((distance % HOUR) / MINUTE),
-    seconds: Math.floor((distance % MINUTE) / SECOND),
-  };
-}
-
-function OpeningCountdown() {
-  const [timeLeft, setTimeLeft] = useState(getOpeningMatchTimeLeft);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setTimeLeft(getOpeningMatchTimeLeft());
-    }, SECOND);
-
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const units = useMemo(
-    () => [
-      { label: 'Días', value: timeLeft.days, flips: false },
-      { label: 'Horas', value: timeLeft.hours, flips: false },
-      { label: 'Min', value: timeLeft.minutes, flips: false },
-      { label: 'Seg', value: timeLeft.seconds, flips: true },
-    ],
-    [timeLeft],
-  );
-
-  return (
-    <section className="opening-countdown" aria-label="Cuenta regresiva al partido inaugural">
-      <div className="countdown-copy">
-        <span className="countdown-kicker">Partido inaugural</span>
-        <strong>México vs Sudáfrica</strong>
-        <span>11 de junio · 16:00 ARG</span>
-      </div>
-      <div className="countdown-grid" role="timer">
-        {units.map(unit => (
-          <span className={`countdown-unit${unit.flips ? ' countdown-unit-flip' : ''}`} key={unit.label}>
-            <strong key={unit.flips ? unit.value : unit.label}>{String(unit.value).padStart(2, '0')}</strong>
-            <small>{unit.label}</small>
-          </span>
-        ))}
-      </div>
-    </section>
-  );
-}
+import { useRef, type PointerEvent } from 'react';
 
 export default function Header() {
   const heroRef = useRef<HTMLElement | null>(null);
@@ -155,7 +98,6 @@ export default function Header() {
             <b>CA</b> Canadá
           </span>
         </div>
-        <OpeningCountdown />
       </div>
     </header>
   );

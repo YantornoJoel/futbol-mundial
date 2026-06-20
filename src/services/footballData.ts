@@ -409,8 +409,20 @@ function addGroupTeam(group: GroupTeam[], name: string, crest: string | null) {
   group.push({ name, flag: '', crest });
 }
 
-export function calculateGroupStandings(matches: Match[]): Record<string, StandingRow[]> {
+export function calculateGroupStandings(
+  matches: Match[],
+  groups: Record<string, GroupTeam[]> = buildGroupsFromMatches(matches),
+): Record<string, StandingRow[]> {
   const standings: Record<string, Map<string, StandingRow>> = {};
+
+  for (const [groupName, teams] of Object.entries(groups)) {
+    if (!groupName.startsWith('Grupo ')) continue;
+
+    standings[groupName] ??= new Map();
+    for (const team of teams) {
+      getStandingRow(standings[groupName], team.name);
+    }
+  }
 
   for (const match of matches) {
     if (!match.group.startsWith('Grupo ')) continue;

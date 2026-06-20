@@ -11,6 +11,7 @@ import Groups from './components/Groups';
 import Pagination from './components/Pagination';
 import Footer from './components/Footer';
 import { useWorldCupData } from './hooks/useWorldCupData';
+import { calculateGroupStandings } from './services/footballData';
 import type { Match } from './types';
 import { teamCode, teamEs } from './utils/format';
 import { FEATURED_TEAMS, ALL_GROUPS } from './utils/featured';
@@ -111,6 +112,8 @@ function App() {
     return dynamicGroups.length > 0 ? dynamicGroups : ALL_GROUPS;
   }, [groups]);
 
+  const standings = useMemo(() => calculateGroupStandings(matches, groups), [groups, matches]);
+
   const filtered = useMemo(() => {
     return sorted.filter(m => {
       if (selectedDate && m.date !== selectedDate) return false;
@@ -202,7 +205,7 @@ function App() {
 
         <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
 
-        <Groups groups={groups} />
+        <Groups groups={groups} standings={standings} />
         <TopScorers
           scorers={scorers}
           source={scorersSource}
