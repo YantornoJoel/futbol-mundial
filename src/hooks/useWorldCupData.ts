@@ -4,7 +4,7 @@ import {
   getLocalWorldCupScorers,
   getWorldCupData,
   getWorldCupScorers,
-  hasFootballDataToken,
+  canUseFootballDataApi,
   hasLiveMatch,
   type WorldCupData,
   type WorldCupScorersData,
@@ -15,14 +15,14 @@ const LIVE_POLLING_MS = 60 * 1000;
 export function useWorldCupData() {
   const [data, setData] = useState<WorldCupData>(() => getLocalWorldCupData());
   const [scorersData, setScorersData] = useState<WorldCupScorersData>(() => getLocalWorldCupScorers());
-  const [loading, setLoading] = useState(() => hasFootballDataToken());
-  const [scorersLoading, setScorersLoading] = useState(() => hasFootballDataToken());
+  const [loading, setLoading] = useState(() => canUseFootballDataApi());
+  const [scorersLoading, setScorersLoading] = useState(() => canUseFootballDataApi());
 
   useEffect(() => {
     let cancelled = false;
 
     const load = async (forceRefresh = false) => {
-      if (!hasFootballDataToken()) {
+      if (!canUseFootballDataApi()) {
         setLoading(false);
         setData(getLocalWorldCupData('No hay token de football-data.org configurado.'));
         setScorersLoading(false);
@@ -39,7 +39,7 @@ export function useWorldCupData() {
     };
 
     const loadScorers = async () => {
-      if (!hasFootballDataToken()) return;
+      if (!canUseFootballDataApi()) return;
 
       setScorersLoading(true);
       const nextScorers = await getWorldCupScorers();

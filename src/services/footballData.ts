@@ -4,6 +4,7 @@ import type { GroupTeam, Match, MatchScore, MatchStatus, WorldCupMetadata, World
 
 export const FOOTBALL_DATA_BASE_URL = 'https://api.football-data.org/v4';
 export const FOOTBALL_DATA_DEV_PROXY_PATH = '/football-data-api';
+export const FOOTBALL_DATA_SERVERLESS_PROXY_PATH = '/api/football-data';
 export const WORLD_CUP_COMPETITION_CODE = 'WC';
 export const WORLD_CUP_SEASON = 2026;
 
@@ -125,6 +126,10 @@ export function hasFootballDataToken(): boolean {
   return Boolean(getFootballDataToken());
 }
 
+export function canUseFootballDataApi(): boolean {
+  return import.meta.env.PROD || hasFootballDataToken();
+}
+
 export function hasLiveMatch(matches: Match[]): boolean {
   return matches.some(match => match.status && LIVE_STATUSES.has(match.status));
 }
@@ -152,7 +157,7 @@ export function getLocalWorldCupScorers(error?: string): WorldCupScorersData {
 export async function getWorldCupData({ forceRefresh = false } = {}): Promise<WorldCupData> {
   const token = getFootballDataToken();
 
-  if (!token) {
+  if (!canUseFootballDataApi()) {
     return getLocalWorldCupData('No hay token de football-data.org configurado.');
   }
 
@@ -175,7 +180,7 @@ export async function getWorldCupData({ forceRefresh = false } = {}): Promise<Wo
 export async function getWorldCupScorers({ forceRefresh = false } = {}): Promise<WorldCupScorersData> {
   const token = getFootballDataToken();
 
-  if (!token) {
+  if (!canUseFootballDataApi()) {
     return getLocalWorldCupScorers('No hay token de football-data.org configurado.');
   }
 
@@ -201,7 +206,7 @@ export async function getWorldCupScorers({ forceRefresh = false } = {}): Promise
 
 export async function fetchWorldCupMatchDetail(matchId: number): Promise<ApiMatch | null> {
   const token = getFootballDataToken();
-  if (!token) return null;
+  if (!canUseFootballDataApi()) return null;
 
   const existing = matchDetailRequests.get(matchId);
   if (existing) return existing;
@@ -215,7 +220,7 @@ export async function fetchWorldCupMatchDetail(matchId: number): Promise<ApiMatc
   return request;
 }
 
-async function fetchWorldCupData(token: string): Promise<WorldCupData> {
+async function fetchWorldCupData(token: string | null): Promise<WorldCupData> {
   const matchesResponse = await fetchJson<{ matches?: ApiMatch[] }>(
     `/competitions/${WORLD_CUP_COMPETITION_CODE}/matches?season=${WORLD_CUP_SEASON}`,
     token,
@@ -249,7 +254,7 @@ async function fetchWorldCupData(token: string): Promise<WorldCupData> {
   return fromCachedApiData(cached);
 }
 
-async function fetchWorldCupScorers(token: string): Promise<WorldCupScorersData> {
+async function fetchWorldCupScorers(token: string | null): Promise<WorldCupScorersData> {
   const scorersResponse = await fetchJson<{ scorers?: ApiScorer[] }>(
     `/competitions/${WORLD_CUP_COMPETITION_CODE}/scorers?season=${WORLD_CUP_SEASON}`,
     token,
@@ -266,12 +271,15 @@ async function fetchWorldCupScorers(token: string): Promise<WorldCupScorersData>
   return fromCachedScorersData(cached);
 }
 
-async function fetchJson<T>(path: string, token: string): Promise<T> {
-  const response = await fetch(`${getFootballDataBaseUrl()}${path}`, {
-    headers: {
-      'X-Auth-Token': token,
-    },
-  });
+async function fetchJson<T>(path: string, token: string | null): Promise<T> {
+  const headers: HeadersInit = {};
+
+  if (import.meta.env.DEV) {
+    if (!token) throw new Error('No hay token de football-data.org configurado.');
+    headers['X-Auth-Token'] = token;
+  }
+
+  const response = await fetch(getFootballDataRequestUrl(path), { headers });
 
   if (!response.ok) {
     throw new Error(`football-data.org respondio HTTP ${response.status} para ${path}.`);
@@ -280,10 +288,10 @@ async function fetchJson<T>(path: string, token: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-function getFootballDataBaseUrl(): string {
-  if (import.meta.env.DEV) return FOOTBALL_DATA_DEV_PROXY_PATH;
+function getFootballDataRequestUrl(path: string): string {
+  if (import.meta.env.DEV) return `${FOOTBALL_DATA_DEV_PROXY_PATH}${path}`;
 
-  return (import.meta.env.VITE_FOOTBALL_DATA_BASE_URL || FOOTBALL_DATA_BASE_URL).replace(/\/$/, '');
+  return `${FOOTBALL_DATA_SERVERLESS_PROXY_PATH}?path=${encodeURIComponent(path)}`;
 }
 
 function fromCachedApiData(cached: CachedWorldCupData): WorldCupData {

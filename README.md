@@ -101,10 +101,29 @@ Para verificarlo:
 4. En desarrollo deberias ver una request a `/football-data-api/competitions/WC/matches?season=2026`, no una llamada cross-origin directa a `https://api.football-data.org/v4/...`.
 5. Si la API responde mal o no hay token valido, la app cae al JSON/local data como respaldo.
 
+### Produccion en Vercel
+
+En produccion el token NO va en variables `VITE_*`, porque eso queda expuesto en el bundle publico. La app llama a la funcion serverless same-origin:
+
+- Browser: `/api/football-data?path=%2Fcompetitions%2FWC%2Fmatches%3Fseason%3D2026`
+- Funcion Vercel: `api/football-data.ts`
+- Destino real: `https://api.football-data.org/v4`
+
+Configura `FOOTBALL_DATA_TOKEN` en el dashboard de Vercel (`Project Settings > Environment Variables`) para Production/Preview segun corresponda y redeploya. Si falta esa variable o football-data.org responde error, la UI mantiene el fallback local.
+
+La funcion valida una allowlist chica para no convertirse en proxy abierto:
+
+- `/competitions/WC`
+- `/competitions/WC/matches?season=2026`
+- `/competitions/WC/teams?season=2026`
+- `/competitions/WC/scorers?season=2026`
+- `/matches/{id}`
+
 ### Endpoints usados
 
 - `GET https://api.football-data.org/v4/competitions/WC/matches?season=2026`
 - `GET https://api.football-data.org/v4/competitions/WC/teams?season=2026`
+- `GET https://api.football-data.org/v4/competitions/WC/scorers?season=2026`
 - `GET https://api.football-data.org/v4/matches/{id}` solo bajo demanda si se agrega una vista de detalle.
 
 No se depende de `standings` para Mundial 2026: si hace falta tabla de posiciones, debe calcularse desde partidos finalizados o mantener datos locales.
